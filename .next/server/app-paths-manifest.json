@@ -1,0 +1,15 @@
+{
+  "/api/auth/session/route": "app/api/auth/session/route.js",
+  "/api/public-settings/route": "app/api/public-settings/route.js",
+  "/api/chords/route": "app/api/chords/route.js",
+  "/api/artists/route": "app/api/artists/route.js",
+  "/api/genres/route": "app/api/genres/route.js",
+  "/api/chords/[slug]/route": "app/api/chords/[slug]/route.js",
+  "/chord/page": "app/chord/page.js",
+  "/chord/[artistSlug]/[songSlug]/page": "app/chord/[artistSlug]/[songSlug]/page.js",
+  "/genre/page": "app/genre/page.js",
+  "/artis/page": "app/artis/page.js",
+  "/dashboard/chords/page": "app/dashboard/chords/page.js",
+  "/dashboard/chords/[slug]/edit/page": "app/dashboard/chords/[slug]/edit/page.js",
+  "/dashboard/content-reports/page": "app/dashboard/content-reports/page.js"
+}
