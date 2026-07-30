@@ -1,0 +1,271 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  EDITOR
+  USER
+  READER
+}
+
+enum SongStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ContentActionType {
+  COPY_ATTEMPT
+  SELECT_ATTEMPT
+  PRINT_ATTEMPT
+}
+
+model User {
+  id            Int         @id @default(autoincrement())
+  name          String
+  email         String      @unique
+  passwordHash  String
+  role          Role        @default(USER)
+  avatar        String?
+  status        String      @default("PENDING")
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  favorites     Favorite[]
+  comments      Comment[]
+  copyAttempts  CopyAttemptLog[]
+  createdSongs  Song[]      @relation("CreatedByUser")
+  updatedSongs  Song[]      @relation("UpdatedByUser")
+
+  @@index([email])
+  @@index([role])
+  @@index([status])
+}
+
+model Artist {
+  id              Int         @id @default(autoincrement())
+  name            String
+  slug            String      @unique
+  bio             String?  @db.Text
+  image           String?
+  country         String?
+  mainGenreId     Int?
+  status          String      @default("active")
+  metaTitle       String?
+  metaDescription String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  songs           Song[]
+  albums          Album[]
+  mainGenre       Genre?      @relation("ArtistMainGenre", fields: [mainGenreId], references: [id])
+
+  @@index([slug])
+  @@index([status])
+}
+
+model Genre {
+  id              Int         @id @default(autoincrement())
+  name            String
+  slug            String      @unique
+  description     String?  @db.Text
+  metaTitle       String?
+  metaDescription String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  songs           Song[]
+  artists         Artist[]    @relation("ArtistMainGenre")
+
+  @@index([slug])
+}
+
+model Album {
+  id              Int         @id @default(autoincrement())
+  title           String
+  slug            String      @unique
+  artistId        Int
+  releaseYear     Int?
+  coverImage      String?
+  description     String?  @db.Text
+  metaTitle       String?
+  metaDescription String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  artist          Artist      @relation(fields: [artistId], references: [id])
+  songs           Song[]
+
+  @@index([slug])
+  @@index([artistId])
+}
+
+model Song {
+  id              Int         @id @default(autoincrement())
+  title           String
+  slug            String      @unique
+  artistId        Int
+  albumId         Int?
+  genreId         Int?
+  originalKey     String?
+  capo            Int?
+  bpm             Int?
+  difficulty      String?
+  releaseYear     Int?
+  description     String?  @db.Text
+  chordContent    String   @db.Text
+  status          SongStatus  @default(DRAFT)
+  isTrending      Boolean     @default(false)
+  isFeatured      Boolean     @default(false)
+  viewCount       Int         @default(0)
+  youtubeVideoId  String?
+  metaTitle       String?
+  metaDescription String?
+  seoKeywords     String?
+  createdById     Int?
+  updatedById     Int?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  scheduledAt     DateTime?
+  artist          Artist      @relation(fields: [artistId], references: [id])
+  album           Album?      @relation(fields: [albumId], references: [id])
+  genre           Genre?      @relation(fields: [genreId], references: [id])
+  favorites       Favorite[]
+  comments        Comment[]
+  copyAttempts    CopyAttemptLog[]
+  createdBy       User?       @relation("CreatedByUser", fields: [createdById], references: [id])
+  updatedBy       User?       @relation("UpdatedByUser", fields: [updatedById], references: [id])
+  pageViews       PageView[]
+
+  @@index([slug])
+  @@index([status])
+  @@index([artistId])
+  @@index([genreId])
+  @@index([isTrending])
+  @@index([isFeatured])
+  @@index([scheduledAt])
+}
+
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  songId    Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  song      Song     @relation(fields: [songId], references: [id])
+
+  @@unique([userId, songId])
+  @@index([userId])
+  @@index([songId])
+}
+
+model Comment {
+  id        Int            @id @default(autoincrement())
+  userId    Int
+  songId    Int
+  comment   String
+  status    CommentStatus  @default(PENDING)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  user      User           @relation(fields: [userId], references: [id])
+  song      Song           @relation(fields: [songId], references: [id])
+
+  @@index([songId])
+  @@index([status])
+}
+
+model BotLog {
+  id         Int      @id @default(autoincrement())
+  ipAddress  String?
+  userAgent  String?
+  path       String?
+  method     String?
+  reason     String?
+  blocked    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([ipAddress])
+  @@index([createdAt])
+  @@index([blocked])
+}
+
+model CopyAttemptLog {
+  id           Int                @id @default(autoincrement())
+  userId       Int?
+  songId       Int?
+  ipAddress    String?
+  userAgent    String?
+  actionType   ContentActionType
+  createdAt    DateTime           @default(now())
+  user         User?              @relation(fields: [userId], references: [id])
+  song         Song?              @relation(fields: [songId], references: [id])
+
+  @@index([songId])
+  @@index([createdAt])
+  @@index([ipAddress])
+}
+
+model PageView {
+  id        Int      @id @default(autoincrement())
+  songId    Int?
+  path      String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  song      Song?    @relation(fields: [songId], references: [id])
+
+  @@index([createdAt])
+  @@index([songId])
+  @@index([createdAt, songId])
+}
+
+model UserOnline {
+  id        Int      @id @default(autoincrement())
+  sessionId String
+  ipAddress String
+  userAgent String?
+  path      String?
+  lastSeenAt DateTime @default(now())
+
+  @@unique([sessionId])
+  @@index([lastSeenAt])
+  @@index([ipAddress])
+}
+
+model SiteSetting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([key])
+}
+
+model BlogPost {
+  id              Int         @id @default(autoincrement())
+  title           String
+  slug            String      @unique
+  thumbnail       String?
+  content         String   @db.Text
+  category        String?
+  tags            String?
+  status          String      @default("draft")
+  metaTitle       String?
+  metaDescription String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([slug])
+  @@index([status])
+}
