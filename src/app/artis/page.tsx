@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Search, Users, Filter } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import Breadcrumbs from '@/components/Breadcrumbs'
 
 interface Artist {
   id: number
@@ -71,6 +72,7 @@ export default function ArtistList() {
         </div>
 
         <div className="container mx-auto px-4 py-12 relative z-10">
+          <Breadcrumbs items={[{ label: 'Artis' }]} className="mb-6" />
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div className="flex-1">
               <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#186F65]/10 text-[#186F65] rounded-full text-sm font-medium mb-4">

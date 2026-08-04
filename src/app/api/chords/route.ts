@@ -2,15 +2,17 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/db'
 import { SongStatus } from '@prisma/client'
 import { getCurrentUser } from '@/lib/auth'
+import { extractFirstChord } from '@/lib/chord-extract'
 
 // Fungsi untuk membuat slug
 function generateSlug(title: string): string {
   return title
     .toLowerCase()
+    .trim()
     .replace(/[^\w\s-]/g, '')
     .replace(/\s+/g, '-')
-    .trim()
     .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }
 
 export async function POST(request: Request) {
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
           artistId: parseInt(data.artistId),
           albumId: data.albumId ? parseInt(data.albumId) : null,
           genreId: data.genreId ? parseInt(data.genreId) : null,
-          originalKey: data.originalKey || null,
+          originalKey: data.originalKey || extractFirstChord(data.chordContent) || null,
           capo: data.capo ? parseInt(data.capo) : null,
           bpm: data.bpm ? parseInt(data.bpm) : null,
           difficulty: data.difficulty || null,

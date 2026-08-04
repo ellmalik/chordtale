@@ -7,10 +7,11 @@ import { getCurrentUser } from '@/lib/auth'
 function generateSlug(title: string): string {
   return title
     .toLowerCase()
+    .trim()
     .replace(/[^\w\s-]/g, '')
     .replace(/\s+/g, '-')
-    .trim()
     .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }
 
 // ==============================
@@ -39,26 +40,30 @@ export async function GET(
       )
     }
 
-    // Tambah jumlah view + log ke PageView
-    const ua = request.headers.get('user-agent')
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+    // Tambah jumlah view + log ke PageView (jangan sampai gagal mematikan response)
+    const ua = (request.headers.get('user-agent') || '').slice(0, 191) || null
+    const ip = (request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
                request.headers.get('x-real-ip') || 
-               '127.0.0.1'
+               '127.0.0.1').slice(0, 45)
 
-    await Promise.all([
-      prisma.song.update({
-        where: { id: song.id },
-        data: { viewCount: { increment: 1 } },
-      }),
-      prisma.pageView.create({
-        data: {
-          songId: song.id,
-          path: `/chord/${song.artist?.slug || ''}/${song.slug}`,
-          ipAddress: ip,
-          userAgent: ua,
-        },
-      }),
-    ])
+    try {
+      await Promise.all([
+        prisma.song.update({
+          where: { id: song.id },
+          data: { viewCount: { increment: 1 } },
+        }),
+        prisma.pageView.create({
+          data: {
+            songId: song.id,
+            path: `/chord/${song.artist?.slug || ''}/${song.slug}`,
+            ipAddress: ip,
+            userAgent: ua,
+          },
+        }),
+      ])
+    } catch (logError) {
+      console.error('Failed to log page view:', logError)
+    }
 
     // Lagu terkait dari artis yang sama
     const relatedSongs = await prisma.song.findMany({

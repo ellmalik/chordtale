@@ -7,6 +7,7 @@ import UkuleleFretboard from '@/components/chord-diagrams/UkuleleFretboard'
 import PianoKeyboard from '@/components/chord-diagrams/PianoKeyboard'
 import Link from 'next/link'
 import { Guitar, Music2, Piano } from 'lucide-react'
+import Breadcrumbs from '@/components/Breadcrumbs'
 
 interface ChordData {
   name: string
@@ -312,8 +313,13 @@ function ChordDiagramsContent() {
 
 export default function ChordDiagramsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-purple-50 flex items-center justify-center"><div className="text-2xl text-gray-600">Loading...</div></div>}>
-      <ChordDiagramsContent />
-    </Suspense>
+    <>
+      <div className="container mx-auto px-4 pt-6">
+        <Breadcrumbs items={[{ label: 'Diagram Chord', href: '/chord-diagrams' }]} />
+      </div>
+      <Suspense fallback={<div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-purple-50 flex items-center justify-center"><div className="text-2xl text-gray-600">Loading...</div></div>}>
+        <ChordDiagramsContent />
+      </Suspense>
+    </>
   )
 }

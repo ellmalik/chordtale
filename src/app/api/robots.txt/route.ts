@@ -6,6 +6,13 @@ Allow: /
 Allow: /chord
 Allow: /artis
 Allow: /genre
+Allow: /api/chords
+Allow: /api/artists
+Allow: /api/genres
+Allow: /api/albums
+Allow: /api/comments
+Allow: /api/public-settings
+Allow: /api/seo
 Disallow: /api/
 Disallow: /dashboard/
 Disallow: /auth/

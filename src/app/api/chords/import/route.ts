@@ -2,14 +2,16 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/db'
 import { getCurrentUser } from '@/lib/auth'
 import { SongStatus } from '@prisma/client'
+import { extractFirstChord } from '@/lib/chord-extract'
 
 function generateSlug(title: string): string {
   return title
     .toLowerCase()
+    .trim()
     .replace(/[^\w\s-]/g, '')
     .replace(/\s+/g, '-')
-    .trim()
     .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }
 
 export async function POST(request: Request) {
@@ -91,7 +93,7 @@ export async function POST(request: Request) {
         slug: finalSlug,
         artistId: artist.id,
         genreId,
-        originalKey: chord.originalKey || null,
+        originalKey: chord.originalKey || extractFirstChord(chord.content) || null,
         chordContent: chord.content,
         status: publishOption === 'publish' ? SongStatus.PUBLISHED : SongStatus.DRAFT,
         isTrending: false,

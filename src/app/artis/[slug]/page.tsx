@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { Music, ArrowLeft } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
+import Breadcrumbs from '@/components/Breadcrumbs'
 
 interface Song {
   id: number
@@ -61,6 +62,7 @@ export default function ArtistDetail() {
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8">
+        <Breadcrumbs items={[{ label: 'Artis' }]} className="mb-6" />
         <div className="animate-pulse">
           <div className="h-8 bg-gray-200 rounded w-48 mb-4"></div>
           <div className="h-6 bg-gray-200 rounded w-64 mb-8"></div>
@@ -95,6 +97,7 @@ export default function ArtistDetail() {
           {/* Transparent background pattern/decoration */}
         </div>
         <div className="container mx-auto px-4 py-12 relative">
+          <Breadcrumbs dark items={[{ label: 'Artis', href: '/artis' }, { label: artist.name }]} className="mb-6" />
           <Link href="/artis" className="text-white/80 hover:text-white flex items-center gap-2 mb-6">
             <ArrowLeft className="w-4 h-4" /> Kembali
           </Link>

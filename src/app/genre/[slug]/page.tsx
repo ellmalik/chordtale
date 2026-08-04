@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft, Music } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
+import Breadcrumbs from '@/components/Breadcrumbs'
 
 interface Song {
   id: number
@@ -50,6 +51,7 @@ export default function GenreDetail() {
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8">
+        <Breadcrumbs items={[{ label: 'Genre' }]} className="mb-6" />
         <div className="animate-pulse space-y-6">
           <div className="h-10 bg-gray-200 rounded w-1/4"></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -80,6 +82,7 @@ export default function GenreDetail() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <Breadcrumbs items={[{ label: 'Genre', href: '/genre' }, { label: genre.name }]} className="mb-6" />
       <Link href="/genre" className="inline-flex items-center gap-2 text-gray-600 hover:text-[#186F65] mb-6 transition-colors">
         <ArrowLeft className="h-4 w-4" />
         Kembali ke daftar genre

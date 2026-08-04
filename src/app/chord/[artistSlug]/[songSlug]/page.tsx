@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/badge'
 import { ProtectedContent } from '@/components/protected-content'
 import ChordContent from '@/components/ChordContent'
 import ChordDiagramModal from '@/components/ChordDiagramModal'
+import Breadcrumbs from '@/components/Breadcrumbs'
 import { allChords, ChordData } from '@/lib/chordData'
 
 interface Song {
@@ -179,6 +180,7 @@ export default function ChordDetail() {
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8">
+        <Breadcrumbs items={[{ label: 'Chord' }]} className="mb-6" />
         <div className="max-w-4xl mx-auto">
           <div className="h-8 bg-gray-200 rounded w-3/4 mb-4"></div>
           <div className="h-6 bg-gray-200 rounded w-1/2 mb-8"></div>
@@ -197,6 +199,15 @@ export default function ChordDetail() {
   return (
     <div className={`min-h-screen ${isDark ? 'bg-gray-900 text-white' : 'bg-white'}`}>
       <div className="container mx-auto px-4 py-8">
+        <Breadcrumbs
+          dark={isDark}
+          items={[
+            { label: 'Chord', href: '/chord' },
+            ...(song.artist ? [{ label: song.artist.name, href: `/artis/${song.artist.slug}` }] : []),
+            { label: song.title },
+          ]}
+          className="mb-6"
+        />
         <Link href="/chord" className={`inline-flex items-center gap-2 mb-6 ${isDark ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'}`}>
           <ArrowLeft className="h-5 w-5" />
           Kembali ke Daftar Chord

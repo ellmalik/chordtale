@@ -1,8 +1,17 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import ScheduledSongPublisher from '@/components/ScheduledSongPublisher'
 import { getPublicSiteSettings } from '@/lib/site-settings'
+
+// Halaman dashboard/auth tidak boleh terindeks oleh mesin pencari
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+}
 import {
   LayoutDashboard,
   Users,

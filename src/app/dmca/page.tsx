@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ShieldAlert, ArrowLeft, FileSearch, AlertTriangle } from 'lucide-react'
+import Breadcrumbs from '@/components/Breadcrumbs'
 
 export const metadata = {
   title: 'DMCA',
@@ -12,6 +13,7 @@ export default function DmcaPage() {
   return (
     <div className="min-h-screen bg-[#F6F4F0]">
       <section className="py-16 container mx-auto px-4">
+        <Breadcrumbs items={[{ label: 'DMCA' }]} className="mb-8" />
         <Link href="/" className="inline-flex items-center gap-2 text-[#186F65] hover:underline mb-8">
           <ArrowLeft className="h-4 w-4" />
           Kembali ke Beranda

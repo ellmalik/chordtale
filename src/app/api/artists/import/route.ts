@@ -5,10 +5,11 @@ import { getCurrentUser } from '@/lib/auth'
 function generateSlug(title: string): string {
   return title
     .toLowerCase()
+    .trim()
     .replace(/[^\w\s-]/g, '')
     .replace(/\s+/g, '-')
-    .trim()
     .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }
 
 export async function POST(request: Request) {

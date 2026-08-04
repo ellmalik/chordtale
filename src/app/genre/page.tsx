@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Music } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
+import Breadcrumbs from '@/components/Breadcrumbs'
 
 interface Genre {
   id: number
@@ -47,6 +48,7 @@ export default function GenreList() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <Breadcrumbs items={[{ label: 'Genre' }]} className="mb-6" />
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-800 mb-2 flex items-center gap-2">
           <Music className="h-8 w-8" />

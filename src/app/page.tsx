@@ -5,15 +5,28 @@ import { Card, CardContent } from '@/components/ui/card'
 import SearchBar from '@/components/SearchBar'
 import { getPublicSiteSettings } from '@/lib/site-settings'
 import prisma from '@/lib/db'
+import { extractFirstChord } from '@/lib/chord-extract'
 
 export default async function Home() {
   const { siteTitle, adsHomeSidebar } = await getPublicSiteSettings()
 
-    const [totalChords, totalArtists, totalGenres, totalOnline] = await Promise.all([
+    const [totalChords, totalArtists, totalGenres, totalOnline, latestChords, popularChords] = await Promise.all([
     prisma.song.count({ where: { status: 'PUBLISHED' } }),
     prisma.artist.count(),
     prisma.genre.count(),
     prisma.userOnline.count({ where: { lastSeenAt: { gte: new Date(Date.now() - 3 * 60 * 1000) } } }),
+    prisma.song.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: { createdAt: 'desc' },
+      take: 4,
+      select: { id: true, title: true, slug: true, originalKey: true, viewCount: true, chordContent: true, artist: { select: { name: true, slug: true } } },
+    }),
+    prisma.song.findMany({
+      where: { status: 'PUBLISHED' },
+      orderBy: { viewCount: 'desc' },
+      take: 8,
+      select: { id: true, title: true, slug: true, originalKey: true, viewCount: true, chordContent: true, artist: { select: { name: true, slug: true } } },
+    }),
   ])
 
   const stats = [
@@ -23,23 +36,10 @@ export default async function Home() {
     { value: totalOnline.toString() + '+', label: 'Pengunjung Aktif' },
   ]
 
-  const featuredChords = [
-    { title: 'Buka Hatiku', artist: 'Noah', key: 'C', views: '12.4K', slug: 'buka-hatiku' },
-    { title: 'Hanya Rindu', artist: 'Ndarboy Genk', key: 'G', views: '9.8K', slug: 'hanya-rindu' },
-    { title: 'Terlalu Alasan', artist: 'Judika', key: 'D', views: '8.5K', slug: 'terlalu-alasan' },
-    { title: 'Yang Terdalam', artist: 'Noah', key: 'G', views: '7.2K', slug: 'yang-terdalam' },
-  ]
-
-  const trendingChords = [
-    { title: 'Sialan Hatiku', artist: 'Mahalini', key: 'A', views: '15.2K', slug: 'sialan-hatiku' },
-    { title: 'Halusinasi', artist: 'Tiara Andini', key: 'F', views: '14.1K', slug: 'halusinasi' },
-    { title: 'Cinta Aku Tak Bisa', artist: 'Judika', key: 'C', views: '13.3K', slug: 'cinta-aku-tak-bisa' },
-    { title: 'Garis Tua', artist: 'Fabio Asher', key: 'G', views: '11.9K', slug: 'garis-tua' },
-    { title: 'Wajahmu Indah Dalam Dunia', artist: 'Via Vallen', key: 'D', views: '10.8K', slug: 'wajahmu-indah' },
-    { title: 'Pernikah Jadi', artist: 'Tri Suaka', key: 'C', views: '10.1K', slug: 'pernikah-jadi' },
-    { title: 'Jangan Pernah Pergi', artist: 'Ndarboy Genk', key: 'G', views: '9.5K', slug: 'jangan-pernah-pergi' },
-    { title: 'Sing For You', artist: 'Noah', key: 'F', views: '8.7K', slug: 'sing-for-you' },
-  ]
+  const formatViews = (count: number) => {
+    if (count >= 1000) return (count / 1000).toFixed(1).replace('.0', '') + 'K'
+    return count.toString()
+  }
 
   const instruments = [
     { title: 'Kunci Gitar', desc: 'Kunci gitar standar untuk pemula hingga mahir.', color: 'from-orange-500 to-red-700', image: '/gitar.jpg' },
@@ -175,55 +175,57 @@ export default async function Home() {
 
           {/* Main Content */}
           <div className="flex-1">
-            {/* Featured Chords */}
+            {latestChords.length > 0 && (
             <section className="mb-10">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
                   <Star className="w-5 h-5 text-yellow-500 fill-yellow-500" />
-                  <h2 className="text-xl font-bold text-gray-800">Chord Pilihan</h2>
+                  <h2 className="text-xl font-bold text-gray-800">Chord Terbaru</h2>
                 </div>
                 <Link href="/chord" className="text-sm text-[#186F65] font-medium hover:underline flex items-center gap-1">
                   Lihat Semua <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {featuredChords.map((chord, idx) => (
-                  <Link key={idx} href={`/chord/${chord.slug}`} className="bg-white p-4 rounded-xl border border-gray-200 hover:border-[#186F65]/30 hover:shadow-sm transition-all group">
+                {latestChords.map((chord) => (
+                  <Link key={chord.id} href={`/chord/${chord.artist.slug}/${chord.slug}`} className="bg-white p-4 rounded-xl border border-gray-200 hover:border-[#186F65]/30 hover:shadow-sm transition-all group">
                     <h3 className="font-semibold text-gray-800 mb-1 group-hover:text-[#186F65]">{chord.title}</h3>
-                    <p className="text-sm text-gray-500 mb-3">{chord.artist}</p>
+                    <p className="text-sm text-gray-500 mb-3">{chord.artist.name}</p>
                     <div className="flex items-center gap-3">
-                      <span className="px-2 py-1 bg-[#E8F5F2] text-[#186F65] text-xs rounded-full">Kunci {chord.key}</span>
-                      <span className="text-xs text-gray-400">{chord.views} dilihat</span>
+                      <span className="px-2 py-1 bg-[#E8F5F2] text-[#186F65] text-xs rounded-full">Kunci {chord.originalKey || extractFirstChord(chord.chordContent) || "?"}</span>
+                      <span className="text-xs text-gray-400">{formatViews(chord.viewCount)} dilihat</span>
                     </div>
                   </Link>
                 ))}
               </div>
             </section>
+            )}
 
-            {/* Trending Chords */}
+            {popularChords.length > 0 && (
             <section className="mb-10">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="w-5 h-5 text-orange-500" />
-                  <h2 className="text-xl font-bold text-gray-800">Sedang Trending</h2>
+                  <h2 className="text-xl font-bold text-gray-800">Chord Populer</h2>
                 </div>
                 <Link href="/chord?sort=popular" className="text-sm text-[#186F65] font-medium hover:underline flex items-center gap-1">
                   Lihat Semua <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {trendingChords.map((chord, idx) => (
-                  <Link key={idx} href={`/chord/${chord.slug}`} className="bg-white p-4 rounded-xl border border-gray-200 hover:border-[#186F65]/30 hover:shadow-sm transition-all group">
+                {popularChords.map((chord) => (
+                  <Link key={chord.id} href={`/chord/${chord.artist.slug}/${chord.slug}`} className="bg-white p-4 rounded-xl border border-gray-200 hover:border-[#186F65]/30 hover:shadow-sm transition-all group">
                     <h3 className="font-semibold text-gray-800 mb-1 group-hover:text-[#186F65]">{chord.title}</h3>
-                    <p className="text-sm text-gray-500 mb-3">{chord.artist}</p>
+                    <p className="text-sm text-gray-500 mb-3">{chord.artist.name}</p>
                     <div className="flex items-center gap-3">
-                      <span className="px-2 py-1 bg-[#E8F5F2] text-[#186F65] text-xs rounded-full">Kunci {chord.key}</span>
-                      <span className="text-xs text-gray-400">{chord.views} dilihat</span>
+                      <span className="px-2 py-1 bg-[#E8F5F2] text-[#186F65] text-xs rounded-full">Kunci {chord.originalKey || extractFirstChord(chord.chordContent) || "?"}</span>
+                      <span className="text-xs text-gray-400">{formatViews(chord.viewCount)} dilihat</span>
                     </div>
                   </Link>
                 ))}
               </div>
             </section>
+            )}
 
             {/* Instruments Section */}
             <section className="mb-10">
