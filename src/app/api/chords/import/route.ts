@@ -3,6 +3,7 @@ import prisma from '@/lib/db'
 import { getCurrentUser } from '@/lib/auth'
 import { SongStatus } from '@prisma/client'
 import { extractFirstChord } from '@/lib/chord-extract'
+import { pingIndexNow, songUrl } from '@/lib/indexnow'
 
 function generateSlug(title: string): string {
   return title
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
     const { chords, publishOption, scheduledAt } = data
 
     const importedChords = []
+    const publishedUrls: string[] = []
 
     for (const chord of chords) {
       // Find or create artist
@@ -118,6 +120,16 @@ export async function POST(request: Request) {
       })
 
       importedChords.push(song)
+
+      // Kumpulkan URL lagu yang langsung di-publish (untuk IndexNow)
+      if (publishOption === 'publish') {
+        publishedUrls.push(songUrl(artist.slug, song.slug))
+      }
+    }
+
+    // Auto-ping IndexNow untuk semua lagu hasil import yang langsung di-publish
+    if (publishedUrls.length > 0) {
+      pingIndexNow(publishedUrls)
     }
 
     return NextResponse.json({ success: true, imported: importedChords.length })

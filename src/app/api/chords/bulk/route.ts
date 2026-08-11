@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/db'
 import { SongStatus } from '@prisma/client'
 import { getCurrentUser } from '@/lib/auth'
+import { pingIndexNow, songUrl } from '@/lib/indexnow'
 
 // ==============================
 // POST /api/chords/bulk
@@ -57,6 +58,16 @@ export async function POST(request: Request) {
         updatedById: user.id,
       },
     })
+
+    // Auto-ping IndexNow untuk semua lagu yang baru di-publish massal
+    if (status === SongStatus.PUBLISHED) {
+      const publishedSongs = await prisma.song.findMany({
+        where: { id: { in: numericIds } },
+        select: { slug: true, artist: { select: { slug: true } } },
+      })
+      const urls = publishedSongs.map((s) => songUrl(s.artist?.slug, s.slug))
+      pingIndexNow(urls)
+    }
 
     return NextResponse.json({
       success: true,

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/db'
 import { SongStatus } from '@prisma/client'
 import { getCurrentUser } from '@/lib/auth'
+import { pingIndexNow, songUrl } from '@/lib/indexnow'
 
 // Fungsi untuk membuat slug
 function generateSlug(title: string): string {
@@ -273,6 +274,15 @@ export async function PUT(
             : existingSong.scheduledAt,
       },
     })
+
+    // Auto-ping IndexNow saat lagu berstatus PUBLISHED (publish / update konten)
+    if (song.status === SongStatus.PUBLISHED) {
+      const artist = await prisma.artist.findUnique({
+        where: { id: song.artistId },
+        select: { slug: true },
+      })
+      pingIndexNow([songUrl(artist?.slug, song.slug)])
+    }
 
     return NextResponse.json(song)
   } catch (error) {
