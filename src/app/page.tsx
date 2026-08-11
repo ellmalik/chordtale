@@ -10,7 +10,7 @@ import { extractFirstChord } from '@/lib/chord-extract'
 export default async function Home() {
   const { siteTitle, adsHomeSidebar } = await getPublicSiteSettings()
 
-    const [totalChords, totalArtists, totalGenres, totalOnline, latestChords, popularChords] = await Promise.all([
+    const [totalChords, totalArtists, totalGenres, totalOnline, latestChords, popularChords, popularArtists] = await Promise.all([
     prisma.song.count({ where: { status: 'PUBLISHED' } }),
     prisma.artist.count(),
     prisma.genre.count(),
@@ -26,6 +26,12 @@ export default async function Home() {
       orderBy: { viewCount: 'desc' },
       take: 8,
       select: { id: true, title: true, slug: true, originalKey: true, viewCount: true, chordContent: true, artist: { select: { name: true, slug: true } } },
+    }),
+    prisma.artist.findMany({
+      where: { songs: { some: { status: 'PUBLISHED' } } },
+      orderBy: { songs: { _count: 'desc' } },
+      take: 8,
+      select: { name: true, slug: true },
     }),
   ])
 
@@ -290,14 +296,14 @@ export default async function Home() {
                 </Link>
               </div>
               <div className="grid grid-cols-4 md:grid-cols-8 gap-4">
-                {['Ari Lasso', 'Ariana Grande', 'Anji', 'Dewa 19', 'Anggun', 'Ardhito Pramono', 'Sheila on 7', 'Noah'].map((artist, idx) => (
-                  <Link key={idx} href={`/artis/${artist.toLowerCase().replace(/\s+/g, '-')}`} className="text-center group">
+                {popularArtists.map((artist) => (
+                  <Link key={artist.slug} href={`/artis/${artist.slug}`} className="text-center group">
                     <div className="w-16 h-16 bg-gradient-to-br from-[#186F65] to-[#0f4c44] rounded-full mx-auto mb-2 overflow-hidden border-2 border-transparent group-hover:border-[#186F65] transition-all shadow-lg">
                       <div className="w-full h-full flex items-center justify-center text-white text-xl font-bold">
-                        {artist.charAt(0)}
+                        {artist.name.charAt(0)}
                       </div>
                     </div>
-                    <p className="text-sm font-medium text-gray-700 group-hover:text-[#186F65] truncate">{artist}</p>
+                    <p className="text-sm font-medium text-gray-700 group-hover:text-[#186F65] truncate">{artist.name}</p>
                   </Link>
                 ))}
               </div>

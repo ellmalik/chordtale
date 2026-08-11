@@ -9,3 +9,7 @@ node_modules/
 next-env.d.ts
 dist/
 build/
+
+# Database dumps (sensitive - jangan di-push)
+*.sql
+*.sql.gz

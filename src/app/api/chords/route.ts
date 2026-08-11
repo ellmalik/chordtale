@@ -84,6 +84,9 @@ export async function GET(request: Request) {
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '12')
     const allStatus = searchParams.get('allStatus') === 'true'
+    // Konten berat (chordContent, description, dll) hanya dikirim kalau diminta eksplisit,
+    // supaya daftar chord (dashboard & publik) tetap cepat walau jumlah lagu banyak.
+    const withContent = searchParams.get('withContent') === 'true'
 
     const skip = (page - 1) * limit
 
@@ -136,17 +139,48 @@ export async function GET(request: Request) {
         break
     }
 
+    // Select ringan untuk daftar; hindari bawa chordContent (Text besar) per lagu.
+    const listSelect = {
+      id: true,
+      title: true,
+      slug: true,
+      artistId: true,
+      albumId: true,
+      genreId: true,
+      originalKey: true,
+      capo: true,
+      bpm: true,
+      difficulty: true,
+      releaseYear: true,
+      status: true,
+      isTrending: true,
+      isFeatured: true,
+      viewCount: true,
+      youtubeVideoId: true,
+      createdAt: true,
+      updatedAt: true,
+      scheduledAt: true,
+      artist: { select: { id: true, name: true, slug: true } },
+      genre: { select: { id: true, name: true, slug: true } },
+    } as const
+
+    const findManyArgs: any = {
+      where,
+      orderBy,
+      skip,
+      take: limit,
+    }
+    if (withContent) {
+      findManyArgs.include = {
+        artist: { select: { id: true, name: true, slug: true } },
+        genre: { select: { id: true, name: true, slug: true } },
+      }
+    } else {
+      findManyArgs.select = listSelect
+    }
+
     const [songs, total] = await Promise.all([
-      prisma.song.findMany({
-        where,
-        include: {
-          artist: { select: { id: true, name: true, slug: true } },
-          genre: { select: { id: true, name: true, slug: true } },
-        },
-        orderBy,
-        skip,
-        take: limit,
-      }),
+      prisma.song.findMany(findManyArgs),
       prisma.song.count({ where }),
     ])
 
