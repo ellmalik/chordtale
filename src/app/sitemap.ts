@@ -3,6 +3,19 @@ import prisma from '@/lib/db'
 
 const SITE_URL = 'https://chordtale.my.id'
 
+// Waktu rilis revisi SEO (SSR + metadata unik, 10 Agu 2026 ~09:00 UTC).
+// Semua halaman chord/artis/genre berubah konten HTML secara materiil sejak
+// tanggal ini, jadi lastmod dipaksa minimal tanggal ini agar Googlebot
+// merayapi ulang halaman yang sebelumnya "Crawled - currently not indexed".
+const SEO_REVISION_DATE = new Date('2026-08-10T09:00:00.000Z')
+
+// Sitemap harus selalu segar — jangan di-prerender saat build.
+export const dynamic = 'force-dynamic'
+
+function lastmod(dbDate: Date): Date {
+  return dbDate > SEO_REVISION_DATE ? dbDate : SEO_REVISION_DATE
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     { url: SITE_URL, lastModified: new Date(), changeFrequency: 'daily', priority: 1.0 },
@@ -28,7 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const songPages: MetadataRoute.Sitemap = songs.map((song) => ({
     url: `${SITE_URL}/chord/${song.artist?.slug || 'unknown'}/${song.slug}`,
-    lastModified: song.updatedAt,
+    lastModified: lastmod(song.updatedAt),
     changeFrequency: 'weekly' as const,
     priority: 0.7,
   }))
@@ -43,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const artistPages: MetadataRoute.Sitemap = artists.map((artist) => ({
     url: `${SITE_URL}/artis/${artist.slug}`,
-    lastModified: artist.updatedAt,
+    lastModified: lastmod(artist.updatedAt),
     changeFrequency: 'weekly' as const,
     priority: 0.6,
   }))
@@ -58,7 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const genrePages: MetadataRoute.Sitemap = genres.map((genre) => ({
     url: `${SITE_URL}/genre/${genre.slug}`,
-    lastModified: genre.updatedAt,
+    lastModified: lastmod(genre.updatedAt),
     changeFrequency: 'weekly' as const,
     priority: 0.6,
   }))
